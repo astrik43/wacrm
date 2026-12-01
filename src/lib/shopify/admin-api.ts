@@ -552,3 +552,182 @@ export async function addOrderTags(
     };
   }
 }
+
+// ---------------------------------------------------------------------------
+// Shipping address (customer "Update address" page)
+// ---------------------------------------------------------------------------
+
+export interface ShippingAddress {
+  firstName: string;
+  lastName: string;
+  address1: string;
+  address2: string;
+  city: string;
+  province: string;
+  zip: string;
+  phone: string;
+}
+
+export interface OrderShipping {
+  address: ShippingAddress | null;
+  note: string | null;
+  /** UNFULFILLED, PARTIALLY_FULFILLED, FULFILLED, ... */
+  fulfillmentStatus: string | null;
+  cancelledAt: string | null;
+}
+
+type GraphqlOutcome<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; error: string };
+
+async function shopifyGraphql<T>(
+  shopDomain: string,
+  token: string,
+  query: string,
+  variables: Record<string, unknown>
+): Promise<GraphqlOutcome<T>> {
+  const response = await fetch(
+    `https://${shopDomain}/admin/api/${API_VERSION}/graphql.json`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Shopify-Access-Token': token,
+      },
+      body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    }
+  );
+  if (!response.ok) {
+    return { ok: false, status: response.status, error: `shopify_http_${response.status}` };
+  }
+  const body = (await response.json()) as {
+    errors?: { message?: unknown; extensions?: { code?: unknown } }[];
+    data?: T;
+  };
+  const top = body.errors?.[0];
+  if (top) {
+    return {
+      ok: false,
+      status: 200,
+      error:
+        top.extensions?.code === 'ACCESS_DENIED'
+          ? 'missing_orders_scope'
+          : typeof top.message === 'string'
+            ? top.message
+            : 'shopify_error',
+    };
+  }
+  return { ok: true, data: body.data as T };
+}
+
+/** Run a GraphQL call, retrying once with a fresh token (revoked or older scopes). */
+async function shopifyGraphqlWithRetry<T>(
+  db: SupabaseClient,
+  config: ShopifyConfigRow,
+  query: string,
+  variables: Record<string, unknown>
+): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  if (!hasApiCredentials(config)) return { ok: false, error: 'no_app_credentials' };
+  try {
+    let token = await getShopifyAccessToken(db, config);
+    if (!token) return { ok: false, error: 'no_access_token' };
+    let result = await shopifyGraphql<T>(config.shop_domain!, token, query, variables);
+    if (!result.ok && (result.status === 401 || result.error === 'missing_orders_scope')) {
+      token = await getShopifyAccessToken(db, config, { forceRefresh: true });
+      if (!token) return { ok: false, error: 'no_access_token' };
+      result = await shopifyGraphql<T>(config.shop_domain!, token, query, variables);
+    }
+    return result.ok
+      ? result
+      : { ok: false, error: result.error.slice(0, 300) };
+  } catch (err) {
+    return {
+      ok: false,
+      error: (err instanceof Error ? err.message : 'unknown_error').slice(0, 300),
+    };
+  }
+}
+
+const ORDER_SHIPPING = `query OrderShipping($id: ID!) {
+  order(id: $id) {
+    note
+    displayFulfillmentStatus
+    cancelledAt
+    shippingAddress { firstName lastName address1 address2 city province zip phone }
+  }
+}`;
+
+/** The order's live address and fulfilment state. Never throws. */
+export async function fetchOrderShipping(
+  db: SupabaseClient,
+  config: ShopifyConfigRow,
+  orderId: string
+): Promise<{ ok: true; shipping: OrderShipping } | { ok: false; error: string }> {
+  if (!/^\d+$/.test(orderId)) return { ok: false, error: 'invalid_order_id' };
+  const result = await shopifyGraphqlWithRetry<{
+    order: {
+      note?: string | null;
+      displayFulfillmentStatus?: string | null;
+      cancelledAt?: string | null;
+      shippingAddress?: Partial<Record<keyof ShippingAddress, string | null>> | null;
+    } | null;
+  }>(db, config, ORDER_SHIPPING, { id: `gid://shopify/Order/${orderId}` });
+  if (!result.ok) return result;
+  const order = result.data.order;
+  if (!order) return { ok: false, error: 'order_not_found' };
+  const a = order.shippingAddress;
+  return {
+    ok: true,
+    shipping: {
+      address: a
+        ? {
+            firstName: a.firstName ?? '',
+            lastName: a.lastName ?? '',
+            address1: a.address1 ?? '',
+            address2: a.address2 ?? '',
+            city: a.city ?? '',
+            province: a.province ?? '',
+            zip: a.zip ?? '',
+            phone: a.phone ?? '',
+          }
+        : null,
+      note: order.note ?? null,
+      fulfillmentStatus: order.displayFulfillmentStatus ?? null,
+      cancelledAt: order.cancelledAt ?? null,
+    },
+  };
+}
+
+const ORDER_UPDATE = `mutation OrderUpdateAddress($input: OrderInput!) {
+  orderUpdate(input: $input) { order { id } userErrors { message } }
+}`;
+
+/**
+ * Replace the order's shipping address and set its note. Tags are NOT
+ * passed: orderUpdate replaces them all, so callers add tags with
+ * `addOrderTags`. Needs `write_orders`. Never throws.
+ */
+export async function updateOrderShippingAddress(
+  db: SupabaseClient,
+  config: ShopifyConfigRow,
+  orderId: string,
+  address: ShippingAddress,
+  note: string
+): Promise<AddTagsResult> {
+  if (!/^\d+$/.test(orderId)) return { ok: false, error: 'invalid_order_id' };
+  const result = await shopifyGraphqlWithRetry<{
+    orderUpdate?: { userErrors?: { message?: unknown }[] } | null;
+  }>(db, config, ORDER_UPDATE, {
+    input: {
+      id: `gid://shopify/Order/${orderId}`,
+      note,
+      shippingAddress: { ...address, countryCode: 'IN' },
+    },
+  });
+  if (!result.ok) return result;
+  const userError = result.data.orderUpdate?.userErrors?.[0]?.message;
+  return typeof userError === 'string' && userError
+    ? { ok: false, error: userError.slice(0, 300) }
+    : { ok: true };
+}

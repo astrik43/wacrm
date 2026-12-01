@@ -249,6 +249,18 @@ BEGIN
       'ops_settings / ndr_requests are missing — migration 056 did not apply';
   END IF;
 
+  -- Customer address update (057): the per-order change counter that
+  -- caps how often the public page may rewrite an address.
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = 'shopify_orders'
+       AND column_name IN ('address_update_count', 'address_updated_at')
+     HAVING count(*) = 2
+  ) THEN
+    RAISE EXCEPTION
+      'shopify_orders.address_update_count / address_updated_at are missing — migration 057 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

@@ -6,10 +6,12 @@
 // buttons are replaced by what stands; the first answer is final.
 // ============================================================
 
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { CheckCircle, XCircle } from 'lucide-react';
 
+import { buttonVariants } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -101,6 +103,15 @@ export default async function OrderConfirmPage({
               cancelLabel={t('cancel')}
             />
           </>
+        )}
+
+        {!order.cancelledAt && order.decision !== 'cancelled' && (
+          <Link
+            href={`/a/${token}`}
+            className={buttonVariants({ variant: 'outline', size: 'lg' }) + ' h-12 w-full text-base'}
+          >
+            {t('updateAddress')}
+          </Link>
         )}
       </CardContent>
     </Card>

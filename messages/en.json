@@ -2373,7 +2373,34 @@
     "cancel": "Cancel order",
     "confirmed": "Thank you. Your order is confirmed.",
     "cancelRequested": "We have received your cancellation request.",
-    "alreadyCancelled": "This order has been cancelled."
+    "alreadyCancelled": "This order has been cancelled.",
+    "updateAddress": "Update delivery address"
+  },
+  "OrderAddress": {
+    "title": "Update delivery address",
+    "forOrder": "Order {order}",
+    "intro": "Check the address below and correct anything that's wrong. We can change it until your order is dispatched.",
+    "name": "Full name",
+    "address1": "House no., street, area",
+    "address2": "Landmark (optional)",
+    "city": "City",
+    "state": "State",
+    "pin": "PIN code",
+    "phone": "Mobile number",
+    "save": "Save address",
+    "saving": "Saving...",
+    "left": "You can change the address {count} more time(s).",
+    "success": "Thank you. Your delivery address has been updated.",
+    "back": "Back to your order",
+    "errRequired": "Please fill this in.",
+    "errPin": "Enter a valid 6-digit PIN code.",
+    "errPhone": "Enter a valid 10-digit mobile number.",
+    "errGeneric": "We couldn't save the address. Please try again in a moment.",
+    "errNotFound": "This link is not valid.",
+    "dispatched": "Your order has already been dispatched, so the address can't be changed. Message us on WhatsApp if it's urgent.",
+    "cancelled": "This order has been cancelled.",
+    "limit": "The address for this order has already been changed the maximum number of times. Message us on WhatsApp if you need more help.",
+    "unavailable": "The address can't be changed from this page right now. Please message us on WhatsApp."
   },
   "JoinPage": {
     "fail": {
