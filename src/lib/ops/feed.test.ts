@@ -74,6 +74,8 @@ function world(): Tables {
         created_at: t(6),
         cod_decided_at: t(7),
         cod_decision: 'confirmed',
+        address_updated_at: t(7.5),
+        address_update_count: 1,
       },
     ],
     shopify_fulfillments: [
@@ -109,9 +111,13 @@ describe('listEventsSince', () => {
       'ndr_reply',
       'order_event',
       'cod_confirmation',
+      'address_updated',
       'order_event',
       'tag_added',
     ]);
+    const moved = page.events.find((e) => e.type === 'address_updated')!;
+    expect(moved).toMatchObject({ order_number: '#EL5', data: { changes: 1 } });
+    expect(JSON.stringify(moved)).not.toMatch(/address1|zip|phone/);
     // Agent messages and other accounts never appear.
     expect(page.events.some((e) => e.text === 'our reply' || e.text === 'other account')).toBe(false);
     const ndr = page.events.find((e) => e.type === 'ndr_reply')!;
@@ -144,8 +150,8 @@ describe('listEventsSince', () => {
       cursor = page.next_cursor;
       if (!page.has_more) break;
     }
-    expect(seen).toHaveLength(7);
-    expect(new Set(seen).size).toBe(7);
+    expect(seen).toHaveLength(8);
+    expect(new Set(seen).size).toBe(8);
     // Polling again with the last cursor finds nothing new.
     const again = await listEventsSince(db, ACCOUNT, { limit: 10, cursor });
     expect(again.events).toEqual([]);

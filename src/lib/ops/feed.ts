@@ -36,6 +36,7 @@ export const EVENT_TYPES = [
   'ndr_reply',
   'cod_confirmation',
   'order_event',
+  'address_updated',
   'tag_added',
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -123,6 +124,22 @@ const SOURCES: Source[] = [
       contact_id: str(r.contact_id),
       order_number: str(r.order_name),
       data: { decision: r.cod_decision ?? null },
+    }),
+  },
+  {
+    type: 'address_updated',
+    table: 'shopify_orders',
+    tsCol: 'address_updated_at',
+    select: 'id, order_name, contact_id, address_update_count, address_updated_at',
+    scope: (q, accountId) => q.eq('account_id', accountId),
+    map: (r) => ({
+      id: r.id as string,
+      type: 'address_updated',
+      at: r.address_updated_at as string,
+      contact_id: str(r.contact_id),
+      order_number: str(r.order_name),
+      // The address itself stays in Shopify (the order note has it).
+      data: { changes: r.address_update_count ?? null },
     }),
   },
   {

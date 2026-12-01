@@ -2355,7 +2355,34 @@
     "cancel": "Cancelar pedido",
     "confirmed": "Gracias. Tu pedido está confirmado.",
     "cancelRequested": "Hemos recibido tu solicitud de cancelación.",
-    "alreadyCancelled": "Este pedido ha sido cancelado."
+    "alreadyCancelled": "Este pedido ha sido cancelado.",
+    "updateAddress": "Actualizar dirección de entrega"
+  },
+  "OrderAddress": {
+    "title": "Actualizar dirección de entrega",
+    "forOrder": "Pedido {order}",
+    "intro": "Revisa la dirección y corrige lo que esté mal. Podemos cambiarla hasta que tu pedido sea despachado.",
+    "name": "Nombre completo",
+    "address1": "N.º, calle, zona",
+    "address2": "Punto de referencia (opcional)",
+    "city": "Ciudad",
+    "state": "Estado",
+    "pin": "Código PIN",
+    "phone": "Número de móvil",
+    "save": "Guardar dirección",
+    "saving": "Guardando...",
+    "left": "Puedes cambiar la dirección {count} vez/veces más.",
+    "success": "Gracias. Tu dirección de entrega fue actualizada.",
+    "back": "Volver al pedido",
+    "errRequired": "Completa este campo.",
+    "errPin": "Ingresa un PIN válido de 6 dígitos.",
+    "errPhone": "Ingresa un móvil válido de 10 dígitos.",
+    "errGeneric": "No pudimos guardar la dirección. Inténtalo de nuevo en un momento.",
+    "errNotFound": "Este enlace no es válido.",
+    "dispatched": "Tu pedido ya fue despachado, por lo que no se puede cambiar la dirección. Escríbenos por WhatsApp si es urgente.",
+    "cancelled": "Este pedido fue cancelado.",
+    "limit": "La dirección de este pedido ya se cambió el máximo de veces. Escríbenos por WhatsApp si necesitas ayuda.",
+    "unavailable": "Ahora no se puede cambiar la dirección desde esta página. Escríbenos por WhatsApp."
   },
   "JoinPage": {
     "fail": {
